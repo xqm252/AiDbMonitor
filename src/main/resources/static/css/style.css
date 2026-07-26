@@ -1,0 +1,107 @@
+/* ====== 全局 ====== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font: 14px/1.6 "Microsoft YaHei","PingFang SC",sans-serif; background: #f0f2f5; color: #333; }
+
+/* ====== 顶栏 ====== */
+.topbar {
+    display: flex; align-items: center; gap: 24px;
+    background: #1a1a2e; color: #eee; padding: 0 24px; height: 52px;
+}
+.topbar .logo { font-size: 18px; font-weight: bold; }
+.topbar nav { display: flex; gap: 4px; flex: 1; }
+.topbar nav a {
+    color: #aaa; padding: 6px 16px; border-radius: 6px; cursor: pointer;
+    font-size: 14px; text-decoration: none; transition: .2s;
+}
+.topbar nav a:hover { color: #fff; background: rgba(255,255,255,.08); }
+.topbar nav a.active { color: #fff; background: #4f46e5; }
+.topbar .user-info { font-size: 13px; }
+.topbar button { background: #4f46e5; color: #fff; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; }
+
+/* ====== 主体 ====== */
+main { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
+h2 { margin-bottom: 16px; font-weight: 600; }
+
+/* ====== 统计卡片 ====== */
+.stats { display: flex; gap: 16px; margin-bottom: 20px; }
+.stat-card { flex: 1; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); text-align: center; }
+.stat-card h4 { font-size: 13px; color: #666; margin-bottom: 8px; }
+.stat-card b { font-size: 28px; color: #4f46e5; }
+.stat-card.warn b { color: #dc2626; }
+
+/* ====== 面板 ====== */
+.panel { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.panel h4 { margin-bottom: 12px; font-size: 15px; }
+
+/* ====== 双列 ====== */
+.cols { display: flex; gap: 20px; }
+
+/* ====== 表格 ====== */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+th { background: #fafafa; font-weight: 600; color: #555; }
+tr:hover td { background: #f8f8ff; }
+
+/* ====== 表单 ====== */
+input, select, textarea {
+    padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px;
+    outline: none; transition: .2s;
+}
+input:focus, select:focus, textarea:focus { border-color: #4f46e5; box-shadow: 0 0 0 2px rgba(79,70,229,.1); }
+select { background: #fff; }
+textarea { width: 100%; resize: vertical; font-family: "Consolas","Courier New",monospace; font-size: 13px; }
+button {
+    background: #4f46e5; color: #fff; border: none; padding: 8px 20px; border-radius: 6px;
+    cursor: pointer; font-size: 14px; transition: .2s;
+}
+button:hover { background: #4338ca; }
+button:disabled { background: #a5b4fc; cursor: not-allowed; }
+.btn-cancel { background: #e5e7eb; color: #333; }
+.btn-cancel:hover { background: #d1d5db; }
+
+.toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-grid label { font-size: 13px; color: #555; }
+.form-grid input { width: 100%; margin-top: 4px; }
+
+/* ====== 弹窗 ====== */
+.modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    display: flex; align-items: center; justify-content: center; z-index: 1000;
+}
+.modal-box { background: #fff; padding: 28px; border-radius: 12px; min-width: 360px; max-width: 90vw; }
+.modal-box h3 { margin-bottom: 16px; }
+.modal-box input { width: 100%; margin-bottom: 8px; }
+.modal-box.wide { width: 720px; max-height: 85vh; overflow-y: auto; }
+.modal-box button { margin-top: 8px; margin-right: 8px; }
+
+/* 详情网格 */
+.detail-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+.detail-grid div { font-size: 13px; }
+.detail-grid b { display: block; font-size: 11px; color: #888; margin-bottom: 2px; }
+.section { margin-top: 16px; }
+.section h4 { font-size: 14px; margin-bottom: 8px; color: #333; }
+.section pre {
+    white-space: pre-wrap; font-size: 13px; font-family: "Consolas","Courier New",monospace;
+    line-height: 1.7; background: #fafafa; padding: 12px; border-radius: 8px; border: 1px solid #eee;
+    max-height: 250px; overflow: auto;
+}
+
+/* ====== 工具 ====== */
+.text-green { color: #16a34a; font-weight: 600; }
+.text-red { color: #dc2626; font-weight: 600; }
+.text-orange { color: #ea580c; font-weight: 600; }
+.err { color: #dc2626; font-size: 13px; margin-top: 8px; }
+.hint { color: #999; font-size: 14px; padding: 40px; text-align: center; }
+code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+
+/* ====== AI 结果 ====== */
+.ai-result { max-height: 500px; overflow: auto; }
+.ai-result .meta { font-size: 12px; color: #888; margin-bottom: 8px; padding: 8px; background: #f9f9fb; border-radius: 6px; }
+.ai-result pre {
+    white-space: pre-wrap; font-size: 13px; font-family: "Consolas","Courier New",monospace;
+    line-height: 1.7; background: #fafafa; padding: 16px; border-radius: 8px; border: 1px solid #eee;
+}
+
+/* ====== 文档页 ====== */
+.docs-main { max-width: 900px; }

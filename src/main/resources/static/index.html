@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AiDbMonitor - AI驱动数据库智能运维平台</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<div id="app">
+    <!-- ========== 顶部导航 ========== -->
+    <header class="topbar">
+        <div class="logo">🛡️ AiDbMonitor</div>
+        <nav>
+            <a v-for="p in pages" :key="p.id" :class="{active: current === p.id}"
+               @click="switchPage(p.id)">{{ p.label }}</a>
+        </nav>
+        <div class="user-info">
+            <span v-if="user">{{ user.realName || user.username }}</span>
+            <button v-if="!user" @click="showLogin=true">登录</button>
+        </div>
+    </header>
+
+    <!-- ========== 登录弹窗 ========== -->
+    <div class="modal" v-if="showLogin" @click.self="showLogin=false">
+        <div class="modal-box">
+            <h3>登录</h3>
+            <input v-model="loginForm.username" placeholder="用户名"><br>
+            <input v-model="loginForm.password" type="password" placeholder="密码"><br>
+            <button @click="doLogin">登录</button>
+            <button class="btn-cancel" @click="showLogin=false">取消</button>
+            <p class="err" v-if="loginErr">{{ loginErr }}</p>
+        </div>
+    </div>
+
+    <!-- ========== 1. 系统总览看板 ========== -->
+    <main v-if="current === 'dashboard'">
+        <h2>📊 系统总览看板</h2>
+        <div class="stats">
+            <div class="stat-card"><h4>监控记录</h4><b>{{ dash.recordCount }}</b></div>
+            <div class="stat-card warn"><h4>告警</h4><b>{{ dash.alertCount }}</b></div>
+            <div class="stat-card"><h4>AI任务</h4><b>{{ dash.taskCount }}</b></div>
+            <div class="stat-card"><h4>定时任务</h4><b>{{ dash.autoTaskCount }}</b></div>
+        </div>
+        <div class="cols">
+            <div class="panel">
+                <h4>📋 最近监控记录</h4>
+                <table><thead><tr><th>时间</th><th>数据库</th><th>CPU</th><th>IO</th><th>告警</th></tr></thead>
+                    <tbody><tr v-for="r in dash.recentRecords" :key="r.id">
+                        <td>{{ fmt(r.checkAt) }}</td><td>{{ r.dbName }}</td>
+                        <td>{{ r.cpuUsagePct }}%</td><td>{{ r.ioUsagePct }}%</td>
+                        <td :class="alertClass(r.alertLevel)">{{ r.alertLevel }}</td>
+                    </tr></tbody></table>
+            </div>
+            <div class="panel">
+                <h4>🤖 最近AI任务</h4>
+                <table><thead><tr><th>时间</th><th>类型</th><th>模型</th><th>状态</th></tr></thead>
+                    <tbody><tr v-for="t in dash.recentTasks" :key="t.id">
+                        <td>{{ fmt(t.createAt) }}</td><td>{{ t.taskType }}</td>
+                        <td>{{ t.modelName }}</td><td :class="statusClass(t.status)">{{ t.status }}</td>
+                    </tr></tbody></table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========== 2. 数据库管理页 ========== -->
+    <main v-if="current === 'database'">
+        <h2>🗄️ 数据库监控</h2>
+        <div class="toolbar">
+            <button @click="loadRecords">刷新</button>
+            <select v-model="alertFilter" @change="loadRecords">
+                <option value="">全部告警级别</option>
+                <option value="CRITICAL">严重</option><option value="WARN">警告</option><option value="INFO">正常</option>
+            </select>
+        </div>
+        <table><thead><tr>
+            <th>巡检时间</th><th>连接名</th><th>主机</th><th>CPU</th><th>IO</th><th>内存</th><th>慢SQL耗时</th><th>扫描行数</th><th>告警</th>
+        </tr></thead><tbody><tr v-for="r in records" :key="r.id" @click="showRecordDetail(r)" style="cursor:pointer">
+            <td>{{ fmt(r.checkAt) }}</td><td>{{ r.dbConnName }}</td><td>{{ r.dbHost }}</td>
+            <td>{{ r.cpuUsagePct }}%</td><td>{{ r.ioUsagePct }}%</td><td>{{ r.memoryUsagePct }}%</td>
+            <td>{{ r.executionTimeMs }}ms</td><td>{{ r.rowsExamined }}</td>
+            <td :class="alertClass(r.alertLevel)">{{ r.alertLevel }}</td>
+        </tr></tbody></table>
+
+        <!-- 记录详情弹窗 -->
+        <div class="modal" v-if="recordDetail" @click.self="recordDetail=null">
+            <div class="modal-box wide">
+                <h3>📋 巡检记录详情</h3>
+                <div class="detail-grid">
+                    <div><b>巡检时间</b><br>{{ fmt(recordDetail.checkAt) }}</div>
+                    <div><b>数据库</b><br>{{ recordDetail.dbConnName }} — {{ recordDetail.dbHost }}/{{ recordDetail.dbName }}</div>
+                    <div><b>CPU</b><br>{{ recordDetail.cpuUsagePct }}%</div>
+                    <div><b>IO</b><br>{{ recordDetail.ioUsagePct }}%</div>
+                    <div><b>内存</b><br>{{ recordDetail.memoryUsagePct }}%</div>
+                    <div><b>连接数</b><br>{{ recordDetail.connectionsActive }}</div>
+                    <div><b>慢SQL耗时</b><br>{{ recordDetail.executionTimeMs }}ms</div>
+                    <div><b>扫描行数 / 返回行数</b><br>{{ recordDetail.rowsExamined }} / {{ recordDetail.rowsSent }}</div>
+                    <div><b>告警级别</b><br><span :class="alertClass(recordDetail.alertLevel)">{{ recordDetail.alertLevel }}</span></div>
+                    <div><b>锁等待</b><br>{{ recordDetail.lockTimeMs }}ms</div>
+                </div>
+                <div v-if="recordDetail.alertMessage" class="section">
+                    <h4>⚠️ 告警信息</h4>
+                    <pre>{{ recordDetail.alertMessage }}</pre>
+                </div>
+                <div v-if="recordDetail.slowSqlText" class="section">
+                    <h4>🐢 慢 SQL 原文</h4>
+                    <pre>{{ recordDetail.slowSqlText }}</pre>
+                </div>
+                <div v-if="relatedAiTask" class="section">
+                    <h4>🤖 AI 分析结果</h4>
+                    <div class="ai-result"><pre>{{ relatedAiTask.responseContent }}</pre></div>
+                </div>
+                <p v-if="!recordDetail.slowSqlText && !recordDetail.alertMessage" class="hint">该记录无异常，运行正常</p>
+                <button @click="recordDetail=null" style="margin-top:16px">关闭</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========== 3. AI智能工作台 ========== -->
+    <main v-if="current === 'ai'">
+        <h2>🤖 AI智能工作台</h2>
+        <div class="cols">
+            <div class="panel" style="flex:1">
+                <h4>📝 提交分析</h4>
+                <select v-model="aiForm.taskType">
+                    <option value="SQL_OPTIMIZE">SQL优化</option>
+                    <option value="CODE_DEBUG">代码排错</option>
+                    <option value="CODE_REVIEW">代码审查</option>
+                    <option value="DOC_GENERATE">文档生成</option>
+                </select>
+                <select v-model="aiForm.modelName">
+                    <option value="claude-fable-5">Claude Fable 5</option>
+                    <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+                </select>
+                <textarea v-model="aiForm.promptContent" placeholder="粘贴SQL / 异常堆栈 / 代码片段..." rows="10"></textarea>
+                <button @click="submitAiTask" :disabled="aiLoading">{{ aiLoading ? '分析中...' : '提交分析' }}</button>
+            </div>
+            <div class="panel" style="flex:2">
+                <h4>📄 结果展示</h4>
+                <div v-if="aiResult" class="ai-result">
+                    <div class="meta">状态: {{ aiResult.status }} | 耗时: {{ aiResult.executionMs }}ms
+                        | Token: {{ aiResult.tokenInput }}/{{ aiResult.tokenOutput }}</div>
+                    <pre>{{ aiResult.responseContent }}</pre>
+                </div>
+                <p v-else class="hint">在左侧提交任务后，AI分析结果将在这里显示</p>
+            </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+            <h4>📋 历史记录</h4>
+            <table><thead><tr><th>时间</th><th>类型</th><th>模型</th><th>状态</th><th>耗时</th></tr></thead>
+                <tbody><tr v-for="t in aiHistory" :key="t.id" @click="viewAiResult(t)" style="cursor:pointer">
+                    <td>{{ fmt(t.createAt) }}</td><td>{{ t.taskType }}</td><td>{{ t.modelName }}</td>
+                    <td :class="statusClass(t.status)">{{ t.status }}</td><td>{{ t.executionMs }}ms</td>
+                </tr></tbody></table>
+        </div>
+    </main>
+
+    <!-- ========== 4. 定时任务配置页 ========== -->
+    <main v-if="current === 'tasks'">
+        <h2>⏰ 定时任务管理</h2>
+        <button @click="showTaskForm=true;editingTask=null">+ 新增任务</button>
+        <table style="margin-top:12px"><thead><tr>
+            <th>任务名</th><th>Cron</th><th>Job类</th><th>状态</th><th>上次执行</th><th>操作</th>
+        </tr></thead><tbody><tr v-for="t in autoTasks" :key="t.id">
+            <td>{{ t.taskName }}</td><td><code>{{ t.cronExpr }}</code></td>
+            <td style="font-size:12px">{{ t.jobClass.split('.').pop() }}</td>
+            <td :class="t.status==='ENABLED'?'text-green':'text-red'">{{ t.status }}</td>
+            <td>{{ fmt(t.lastRunAt) || '-' }}</td>
+            <td>
+                <button @click="triggerTask(t)">▶</button>
+                <button @click="toggleTask(t)">{{ t.status==='ENABLED'?'⏸':'▶' }}</button>
+                <button @click="editTask(t)">✎</button>
+                <button @click="deleteTask(t)">✕</button>
+            </td>
+        </tr></tbody></table>
+
+        <!-- 任务编辑弹窗 -->
+        <div class="modal" v-if="showTaskForm" @click.self="showTaskForm=false">
+            <div class="modal-box wide">
+                <h3>{{ editingTask ? '编辑任务' : '新增任务' }}</h3>
+                <div class="form-grid">
+                    <label>任务名<input v-model="taskForm.taskName"></label>
+                    <label>分组<input v-model="taskForm.taskGroup"></label>
+                    <label>类型<input v-model="taskForm.taskType"></label>
+                    <label>Cron表达式<input v-model="taskForm.cronExpr" placeholder="0 */5 * * * ?"></label>
+                    <label>Job类<input v-model="taskForm.jobClass"></label>
+                    <label>参数(JSON)<input v-model="taskForm.paramsJson"></label>
+                </div>
+                <label>描述<input v-model="taskForm.description" style="width:100%"></label><br>
+                <button @click="saveTask">保存</button>
+                <button class="btn-cancel" @click="showTaskForm=false">取消</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========== 5. 文档查阅页 ========== -->
+    <main v-if="current === 'docs'">
+        <h2>📚 AI生成文档</h2>
+        <p class="hint">此处展示 AI 自动生成的接口文档、数据库设计文档和故障处理报告</p>
+        <div v-if="docTasks.length === 0" style="text-align:center;padding:60px;color:#999">
+            📄 暂无文档 — 在 AI 工作台选择"文档生成"类型提交接口信息即可生成
+        </div>
+        <div v-for="d in docTasks" :key="d.id" class="panel" style="margin:12px 0">
+            <h4>{{ d.createAt ? fmt(d.createAt) : '' }} — {{ d.taskType }}</h4>
+            <pre>{{ d.responseContent }}</pre>
+        </div>
+    </main>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

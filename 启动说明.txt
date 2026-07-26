@@ -1,0 +1,84 @@
+================================================================
+  AiDbMonitor 项目启动说明
+================================================================
+
+【项目架构】
+
+  MySQL(3306)  ←──  Java后端(8080)  ──→  Python Agent(8000)  ──→  AI大模型
+   存储数据            大脑+界面             智能分析               Claude/DeepSeek
+
+
+【启动顺序】
+
+  第1步：确保 MySQL 已启动（通常开机自启，无需手动操作）
+         验证：mysql -u root -p123456 -e "SELECT 1"
+
+  第2步：启动 Python Agent（非必须，用AI功能才启动）
+         cd D:\AiDbMonitor\python-agent
+         pip install -r requirements.txt        （首次需要安装依赖）
+         python run.py
+         验证：浏览器打开 http://localhost:8000/docs
+
+  第3步：启动 Java 后端
+         cd D:\AiDbMonitor
+         ./mvnw spring-boot:run
+         验证：浏览器打开 http://localhost:8080/
+
+
+【关闭方式】
+
+  关闭 Java 后端：taskkill /F /IM java.exe
+  关闭 Python Agent：在它的终端窗口按 Ctrl+C
+  MySQL 不需要关
+
+
+【浏览器访问地址】
+
+  前端管理页面    http://localhost:8080/
+  Python Agent   http://localhost:8000/docs      （Swagger接口文档）
+  Python Agent   http://localhost:8000/           （健康检查）
+
+
+【接入真 AI 模型】
+
+  编辑 python-agent\.env 文件，填入真实 API Key：
+
+  方式A - 用 Claude：
+    CLAUDE_API_KEY=sk-ant-api03-你的真实Key
+
+  方式B - 用 DeepSeek（国内网络友好）：
+    DEEPSEEK_API_KEY=sk-你的真实Key
+
+  改完保存即生效，无需重启。
+
+
+【数据库信息】
+
+  地址：localhost:3306
+  库名：ai_db_monitor
+  用户：root / 123456
+
+
+【项目文件结构】
+
+  AiDbMonitor/
+  ├── sql/schema.sql         建表SQL（5张核心业务表）
+  ├── src/main/java/         Java源码（32个类）
+  │   ├── entity/            实体层
+  │   ├── mapper/            数据库访问层
+  │   ├── service/           业务逻辑层
+  │   ├── controller/        REST接口层
+  │   ├── job/               定时任务
+  │   ├── client/            调用Python Agent的客户端
+  │   └── common/            通用工具
+  ├── src/main/resources/
+  │   ├── application.properties   数据库连接+MyBatis配置
+  │   └── static/                  前端页面（Vue3 SPA）
+  └── python-agent/          Python AI Agent（11个文件）
+      ├── run.py             启动入口
+      └── app/
+          ├── main.py         FastAPI应用
+          ├── config.py       API Key配置
+          ├── models/         请求响应模型
+          ├── routers/        API路由
+          └── services/       LLM客户端+Prompt模板
